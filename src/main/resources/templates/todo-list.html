@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+<meta charset="UTF-8">
+<title>Todo List</title>
+<style>
+body {
+	font-family: Arial, sans-serif;
+	background: #f4f6f8;
+	display: flex;
+	justify-content: center;
+	align-items: center;
+	height: 100vh;
+	margin: 0;
+}
+
+.container {
+	background: white;
+	padding: 20px;
+	width: 400px;
+	border-radius: 10px;
+	box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+}
+
+h2 {
+	text-align: center;
+}
+
+form {
+	display: flex;
+	gap: 8px;
+	margin-bottom: 16px;
+}
+
+input {
+	flex: 1;
+	padding: 8px;
+	border-radius: 6px;
+	border: 1px solid #ccc;
+}
+
+button {
+	padding: 8px 12px;
+	border: none;
+	border-radius: 6px;
+	cursor: pointer;
+	background: #4f46e5;
+	color: white;
+}
+
+ul {
+	list-style: none;
+	padding: 0;
+}
+
+li {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	background: #f1f5f9;
+	padding: 8px;
+	border-radius: 6px;
+	margin-bottom: 8px;
+}
+
+.actions a {
+	margin-left: 6px;
+	text-decoration: none;
+	font-size: 12px;
+	padding: 4px 6px;
+	border-radius: 4px;
+	color: white;
+}
+
+.delete {
+	background: #ef4444;
+}
+
+.edit {
+	background: #22c55e;
+}
+</style>
+</head>
+<body>
+
+	<div class="container" th:data-user-id="${userId}">
+
+		<h2>Todo List</h2>
+
+		<form onsubmit="return false;">
+			<input id="todoTitle" type="text" placeholder="Add new task" />
+			<button id="addTodoBtn" type="button">Add</button>
+		</form>
+		<script th:inline="javascript">
+        document.addEventListener("DOMContentLoaded", function () {
+        	 const userId = document
+             .querySelector(".container")
+             .dataset.userId;
+        	 
+        	  /* 🔴 NEW: Add Todo via Fetch API */
+             document.getElementById("addTodoBtn").addEventListener("click", function () {
+
+                 const input = document.getElementById("todoTitle");
+                 const title = input.value.trim();
+
+                 if (!title) {
+                     alert("Task cannot be empty");
+                     return;
+                 }
+
+                 fetch(`/user/${userId}/todo`, {
+                     method: "POST",
+                     headers: {
+                         "Content-Type": "application/json"
+                     },
+                     body: JSON.stringify({ title })
+                 })
+                 .then(res => res.json())
+                 .then(() => {
+                     input.value = "";
+                     location.reload();
+                 });
+             });
+
+         });
+     </script>
+
+		<!-- Todo List -->
+		<ul>
+			<li th:each="todo : ${todos}"><span th:text="${todo.title}"></span>
+
+				<div class="actions">
+
+					<!-- 🟡 Edit link (unchanged for now) -->
+					<a class="edit"
+						th:href="@{/user/{userId}/todo/{id}(userId=${userId}, id=${todo.id})}">
+						Edit </a> <a class="delete" href="#"
+						th:onclick="'deleteTodo(' + ${todo.id} + ')'"> Delete </a>
+
+				</div></li>
+		</ul>
+	</div>
+	<!-- Delete Todo Script 
+ -->
+	<script th:inline="javascript">
+    function deleteTodo(id) {
+        const userId =  document
+        .querySelector(".container")
+        .dataset.userId;
+
+        if (!confirm("Delete this todo?")) return;
+
+        fetch(`/user/${userId}/todo/${id}`, {
+            method: "DELETE"
+        }).then(() => location.reload());
+    }
+</script>
+
+</body>
+</html>
